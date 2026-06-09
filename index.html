@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataforma de Simulados do PAPAI 2026</title>
+    
+    <!-- Fontes modernas -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css?v=4">
+
+    <!-- Chart.js para os gráficos e Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+
+    <!-- OVERLAY E EFEITOS DE FUNDO -->
+    <div class="bg-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <div class="app-container">
+
+        <!-- TELA 1: CONFIGURAÇÃO INICIAL -->
+        <section id="tela-configuracao" class="tela ativa glass-panel">
+            <h1 class="logo-title">Plataforma de Simulados do <span>PAPAI 2026</span></h1>
+            <p class="subtitle">Seu ambiente de aprendizagem e evolução constante</p>
+
+            <div class="config-grid">
+                <!-- Painel do Usuário -->
+                <div class="config-card">
+                    <h2>Identificação</h2>
+                    <div class="input-group">
+                        <label for="input-nome">Seu Nome</label>
+                        <input type="text" id="input-nome" placeholder="Ex: João Silva" required>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="select-materia">Matéria de Estudo</label>
+                        <select id="select-materia">
+                            <option value="">Selecione uma matéria</option>
+                            <!-- Populado dinamicamente via JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Painel da Prova -->
+                <div class="config-card full-width">
+                    <h2>Configuração da Prova</h2>
+                    
+                    <div class="config-options">
+                        <div class="input-group">
+                            <label for="select-quantidade">Quantidade de Questões</label>
+                            <select id="select-quantidade">
+                                <option value="5">5 questões</option>
+                                <option value="10">10 questões</option>
+                                <option value="20">20 questões</option>
+                                <option value="30">30 questões</option>
+                                <option value="50">50 questões</option>
+                            </select>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="select-nivel">Nível da Prova</label>
+                            <select id="select-nivel">
+                                <option value="facil">Fácil</option>
+                                <option value="medio">Médio</option>
+                                <option value="dificil">Difícil</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button id="btn-iniciar" class="btn btn-primary btn-large disabled">Iniciar Simulado</button>
+                    
+                    <div class="extra-actions">
+                         <button id="btn-abrir-painel" class="btn btn-text">Ver Painel de Evolução</button>
+                         <button id="btn-abrir-conquistas" class="btn btn-text">🏆 Minhas Conquistas</button>
+                         <button id="btn-abrir-ranking" class="btn btn-text">👑 Ranking Global</button>
+                    </div>
+                </div>
+
+                <!-- Painel do Banco -->
+                <div class="config-card full-width">
+                    <h2>Adicionar Novo Banco</h2>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px;">Envie arquivos .json com questões. O nome do arquivo será o nome da matéria (ex: matematica.json).</p>
+                    <div class="file-upload">
+                        <label for="input-json" class="btn btn-outline">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                            Carregar JSON
+                        </label>
+                        <input type="file" id="input-json" accept=".json">
+                    </div>
+                    
+                    <div id="status-banco" class="status-banco hidden">
+                        <p class="stats-total">Matéria carregada: <strong id="nome-materia-carregada"></strong></p>
+                        <p class="stats-total">Total: <span id="total-questoes">0</span> questões</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- TELA 2: DURANTE A PROVA -->
+        <section id="tela-prova" class="tela glass-panel hidden">
+            <div class="prova-header">
+                <div class="info-prova">
+                    <span id="prova-materia" class="badge">Matéria</span>
+                    <span id="prova-nivel" class="badge outline">Nível</span>
+                    <span id="prova-modo" class="badge warning hidden">Modo Revisão</span>
+                </div>
+                <div class="timer">⏱ <span id="tempo-decorrido">00:00</span></div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-text">Questão <span id="questao-atual-num">1</span> de <span id="questao-total-num">10</span> (<span id="questao-percentual">10%</span>)</div>
+                <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+            </div>
+
+            <div class="questao-container">
+                <div class="questao-meta">
+                    <span id="questao-assunto" class="assunto">Assunto</span>
+                    <span id="questao-dificuldade" class="badge">Fácil</span>
+                </div>
+                
+                <h2 id="enunciado">Carregando enunciado...</h2>
+                
+                <div id="alternativas-container" class="alternativas">
+                    <!-- Alternativas injetadas via JS -->
+                </div>
+            </div>
+
+            <div class="prova-footer">
+                <button id="btn-responder" class="btn btn-primary disabled">Confirmar Resposta</button>
+            </div>
+        </section>
+
+
+        <!-- TELA 3: FEEDBACK IMEDIATO (Sobreposta) -->
+        <div id="modal-feedback" class="modal-overlay hidden">
+            <div class="modal-content feedback-box" id="feedback-box">
+                <div id="feedback-icon" class="feedback-icon"></div>
+                <h2 id="feedback-title">Título</h2>
+                <p id="feedback-message" class="motivational-msg">Mensagem</p>
+                
+                <div class="feedback-details">
+                    <div id="feedback-correct-answer" class="correct-answer hidden">
+                        <strong>Resposta Correta:</strong> <span id="texto-correta"></span>
+                    </div>
+                    <div class="comment-box">
+                        <p id="feedback-comment">Comentário aqui.</p>
+                    </div>
+                </div>
+                
+                <button id="btn-proxima-questao" class="btn btn-primary">Próxima Questão ➔</button>
+            </div>
+        </div>
+
+
+        <!-- TELA 4: RESULTADO -->
+        <section id="tela-resultado" class="tela glass-panel hidden">
+            <h1 class="logo-title">Resultado</h1>
+            
+            <div class="resultado-header">
+                <div id="medalha-container" class="medal-container">
+                    <!-- Medalha injetada via JS -->
+                </div>
+                <h2 id="resultado-percentual" class="percentual-destaque">0%</h2>
+                <p id="resultado-mensagem" class="resultado-msg">Mensagem de resultado</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span class="label">Acertos</span>
+                    <span class="value success" id="res-acertos">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="label">Erros</span>
+                    <span class="value danger" id="res-erros">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="label">Tempo</span>
+                    <span class="value" id="res-tempo">00:00</span>
+                </div>
+            </div>
+
+            <div id="novo-trofeu-alert" class="trofeu-alert hidden">
+                🏆 TROFÉU DESBLOQUEADO: Mestre da Matéria!
+            </div>
+
+            <div class="resultado-actions multi-actions">
+                <button id="btn-revisar-erradas" class="btn btn-outline" style="display:none;">📚 Revisar Erradas</button>
+                <button id="btn-refazer-erradas" class="btn btn-outline" style="display:none;">🔄 Refazer Erradas</button>
+                <button id="btn-voltar-inicio" class="btn btn-primary">Novo Simulado</button>
+            </div>
+        </section>
+        
+        <!-- TELA: REVISÃO DE QUESTÕES -->
+        <section id="tela-revisao" class="tela glass-panel hidden">
+            <div class="painel-header">
+                <h1>📚 Revisão de Questões</h1>
+                <button id="btn-fechar-revisao" class="btn btn-outline small">Voltar</button>
+            </div>
+            
+            <p class="subtitle" style="text-align:left;">Confira as questões que você errou nesta tentativa para fixar o conhecimento.</p>
+            
+            <div id="lista-revisao-container" class="revisao-lista">
+                <!-- Preenchido via JS -->
+            </div>
+        </section>
+
+        <!-- TELA: CONQUISTAS -->
+        <section id="tela-conquistas" class="tela glass-panel hidden">
+            <div class="painel-header">
+                <h1>🏆 Minhas Conquistas</h1>
+                <button id="btn-fechar-conquistas" class="btn btn-outline small">Voltar</button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span class="label">Melhor Resultado</span>
+                    <span class="value success" id="conq-melhor">0%</span>
+                </div>
+                <div class="stat-box">
+                    <span class="label">Sequência Atual</span>
+                    <span class="value warning" id="conq-seq">0 🔥</span>
+                </div>
+                <div class="stat-box">
+                    <span class="label">Provas Perfeitas (100%)</span>
+                    <span class="value" id="conq-perfeitas">0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tela de Ranking Global -->
+        <section id="tela-ranking" class="tela glass-panel hidden">
+            <div class="painel-header">
+                <h2>👑 Ranking Global</h2>
+                <button class="btn btn-outline" onclick="voltarInicio()">Voltar</button>
+            </div>
+            
+            <p style="text-align: center; color: var(--text-secondary); margin-bottom: 20px;">Veja quem são os melhores na plataforma!</p>
+            
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Posição</th>
+                            <th>Nome do Aluno</th>
+                            <th>Matéria</th>
+                            <th>Nota</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-ranking">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tela de Conquistas -->
+        <section id="tela-conquistas" class="tela glass-panel hidden">
+            <div class="painel-header">
+                <h2>🏆 Minhas Conquistas</h2>
+                <button class="btn btn-outline" onclick="voltarInicio()">Voltar</button>
+            </div>
+
+            <div class="conquistas-vitrine">
+                <div class="vitrine-card gold">
+                    <div class="icon">🏆</div>
+                    <h3>Troféus de Mestre</h3>
+                    <p id="conq-trofeus">0 conquistados</p>
+                    <small>Concedido a cada 3 provas perfeitas</small>
+                </div>
+                <div class="vitrine-card">
+                    <div class="icon">🥇</div>
+                    <h3>Medalhas de Ouro</h3>
+                    <p id="conq-ouro">0 conquistadas</p>
+                    <small>Desempenho entre 95% e 99%</small>
+                </div>
+                <div class="vitrine-card">
+                    <div class="icon">🥈</div>
+                    <h3>Medalhas de Prata</h3>
+                    <p id="conq-prata">0 conquistadas</p>
+                    <small>Desempenho entre 85% e 94%</small>
+                </div>
+                <div class="vitrine-card">
+                    <div class="icon">🥉</div>
+                    <h3>Medalhas de Bronze</h3>
+                    <p id="conq-bronze">0 conquistadas</p>
+                    <small>Desempenho entre 70% e 84%</small>
+                </div>
+            </div>
+        </section>
+
+        <!-- TELA: PAINEL DE EVOLUÇÃO -->
+        <section id="tela-painel" class="tela glass-panel hidden">
+            <div class="painel-header">
+                <h1>Painel de Evolução</h1>
+                <button id="btn-fechar-painel" class="btn btn-outline small">Voltar</button>
+            </div>
+
+            <!-- Estatísticas Gerais -->
+            <div class="section-block">
+                <h3>Estatísticas Gerais</h3>
+                <div class="stats-dashboard">
+                    <div class="stat-card"><div class="label">Total Provas</div><div class="value" id="dash-total-provas">0</div></div>
+                    <div class="stat-card"><div class="label">Média Geral</div><div class="value" id="dash-media-geral">0%</div></div>
+                    <div class="stat-card"><div class="label">Melhor Nota</div><div class="value" id="dash-melhor-geral">0%</div></div>
+                    <div class="stat-card"><div class="label">Questões Respondidas</div><div class="value" id="dash-total-questoes">0</div></div>
+                    <div class="stat-card"><div class="label">Total Acertos</div><div class="value success" id="dash-total-acertos">0</div></div>
+                    <div class="stat-card"><div class="label">Total Erros</div><div class="value danger" id="dash-total-erros">0</div></div>
+                </div>
+            </div>
+
+            <!-- Evolução Geral Gráfico -->
+            <div class="section-block">
+                <h3>Evolução de Desempenho (Histórico de Notas)</h3>
+                <div class="grafico-box">
+                    <canvas id="chart-evolucao"></canvas>
+                </div>
+            </div>
+
+            <!-- Evolução por Matéria -->
+            <div class="section-block">
+                <h3>Evolução por Matéria</h3>
+                <div class="table-container">
+                    <table id="tabela-materias">
+                        <thead>
+                            <tr>
+                                <th>Matéria</th>
+                                <th>Tentativas</th>
+                                <th>Melhor Nota</th>
+                                <th>Média</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-materias">
+                            <!-- Preenchido via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Evolução por Nível -->
+            <div class="section-block">
+                <h3>Evolução por Nível</h3>
+                <div class="table-container">
+                    <table id="tabela-niveis">
+                        <thead>
+                            <tr>
+                                <th>Nível</th>
+                                <th>Provas</th>
+                                <th>Média</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-niveis">
+                            <!-- Preenchido via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="script.js?v=6"></script>
+</body>
+</html>

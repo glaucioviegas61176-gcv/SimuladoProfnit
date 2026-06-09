@@ -349,7 +349,7 @@ function renderizarQuestao() {
     diffBadge.innerText = questao.nivel.toUpperCase();
     diffBadge.className = `badge ${questao.nivel}`;
 
-    document.getElementById('enunciado').innerText = questao.enunciado;
+    document.getElementById('enunciado').innerHTML = questao.enunciado.replace(/\n/g, '<br>');
 
     const container = document.getElementById('alternativas-container');
     container.innerHTML = '';

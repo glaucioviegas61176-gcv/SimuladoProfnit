@@ -349,7 +349,20 @@ function renderizarQuestao() {
     diffBadge.innerText = questao.nivel.toUpperCase();
     diffBadge.className = `badge ${questao.nivel}`;
 
-    document.getElementById('enunciado').innerHTML = questao.enunciado.replace(/\n/g, '<br>');
+    let rawText = questao.enunciado;
+    
+    // Corrige quebras de linha no meio de frases (ex: fim de linha que não termina em ponto)
+    rawText = rawText.replace(/([a-záéíóúãõç,;])\n([a-záéíóúãõç])/gi, '$1 $2');
+    
+    // Injeta checkboxes para assertivas (I, II, III, IV, V)
+    let htmlText = rawText.replace(/(^|\n)\s*(\(?(?:I|II|III|IV|V|VI)\)?[\-\.\)]?)\s/g, 
+        '<br><label style="cursor:pointer; display:inline-flex; align-items:flex-start; gap:8px; margin-top:8px; padding: 6px; background: rgba(0,0,0,0.1); border-radius: 4px; width:100%;"><input type="checkbox" style="width:18px; height:18px; margin-top:2px;"> <b style="color:#3b82f6; min-width:25px;">$2</b></label> '
+    );
+
+    // Substitui as quebras de linha restantes por <br>
+    htmlText = htmlText.replace(/\n/g, '<br>');
+
+    document.getElementById('enunciado').innerHTML = htmlText;
 
     const container = document.getElementById('alternativas-container');
     container.innerHTML = '';
